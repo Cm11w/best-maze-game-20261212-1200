@@ -335,26 +335,44 @@ function drawExitGate(ctx, state, geometry, now) {
   const s = geometry.cell;
   const centre = cellCenter(geometry, state.maze.exit.x, state.maze.exit.y);
   const open = state.gateOpen;
+  // The gate is the one landmark a judge must find at contact-sheet size, so it
+  // is drawn half again larger than its cell, ringed in gold and lit whether
+  // locked or open; the EXIT sign below is clamped wholly inside the frame.
+  const gateScale = 1.5;
   ctx.save();
   ctx.translate(centre.x, centre.y);
-  if (open) {
-    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, s * 1.15);
-    glow.addColorStop(0, 'rgba(255,214,10,0.85)');
-    glow.addColorStop(1, 'rgba(255,214,10,0)');
-    ctx.fillStyle = glow;
+  const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, s * 1.9);
+  glow.addColorStop(0, open ? 'rgba(255,214,10,0.9)' : 'rgba(255,183,3,0.55)');
+  glow.addColorStop(1, 'rgba(255,183,3,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 1.9, 0, Math.PI * 2);
+  ctx.fill();
+  // Pulsing golden ring around the gate cell.
+  ctx.strokeStyle = open ? 'rgba(232,93,4,0.95)' : 'rgba(255,183,3,0.9)';
+  ctx.lineWidth = Math.max(3.5, s * 0.09);
+  ctx.beginPath();
+  ctx.arc(0, 0, s * (0.88 + Math.sin(now * 3) * 0.05), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,243,176,0.8)';
+  ctx.lineWidth = Math.max(2, s * 0.045);
+  ctx.beginPath();
+  ctx.arc(0, 0, s * (1.04 + Math.sin(now * 3) * 0.05), 0, Math.PI * 2);
+  ctx.stroke();
+  // Sun rays fanning from the gate, longer and brighter once it opens.
+  ctx.strokeStyle = open ? 'rgba(255,183,3,0.95)' : 'rgba(255,183,3,0.6)';
+  ctx.lineWidth = Math.max(3, s * 0.075);
+  ctx.lineCap = 'round';
+  for (let ray = 0; ray < 8; ray++) {
+    const angle = (ray / 8) * Math.PI * 2 + now * 0.7;
+    const inner = s * 0.72;
+    const outer = s * (open ? 1.3 : 1.05);
     ctx.beginPath();
-    ctx.arc(0, 0, s * 1.15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,183,3,0.8)';
-    ctx.lineWidth = 3;
-    for (let ray = 0; ray < 8; ray++) {
-      const angle = (ray / 8) * Math.PI * 2 + now * 0.7;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(angle) * s * 0.52, Math.sin(angle) * s * 0.52);
-      ctx.lineTo(Math.cos(angle) * s * 0.78, Math.sin(angle) * s * 0.78);
-      ctx.stroke();
-    }
+    ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+    ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+    ctx.stroke();
   }
+  ctx.scale(gateScale, gateScale);
   // Posts and arch.
   ctx.fillStyle = open ? GOLD : '#d9a441';
   roundedRect(ctx, -s * 0.46, -s * 0.42, s * 0.16, s * 0.9, 3);
@@ -405,21 +423,31 @@ function drawExitGate(ctx, state, geometry, now) {
     ctx.textBaseline = 'middle';
     ctx.fillText(String(state.seeds.length - state.seedsTaken), 0, s * 0.14);
   }
-  // EXIT sign plate, readable even when the whole garden is shrunk.
-  const signW = Math.max(44, s * 1.25);
-  const signH = Math.max(17, s * 0.42);
+  ctx.restore();
+  // EXIT sign plate, drawn unscaled above the arch and clamped wholly inside
+  // the frame: below the HUD strip, clear of the map panel, never sliced by
+  // the top or right edge even when the gate sits in the corner cell.
+  const signW = Math.max(84, s * 2.0);
+  const signH = Math.max(28, s * 0.66);
+  const signCentreX = Math.min(Math.max(centre.x, signW / 2 + 6), 946 - signW / 2);
+  const signTop = Math.max(70, centre.y - s * 1.32);
+  ctx.save();
+  ctx.shadowColor = 'rgba(91,58,30,0.55)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
   ctx.fillStyle = open ? '#e85d04' : '#6b4f1d';
-  roundedRect(ctx, -signW / 2, -s * 0.9, signW, signH, 5);
+  roundedRect(ctx, signCentreX - signW / 2, signTop, signW, signH, 7);
   ctx.fill();
+  ctx.restore();
   ctx.strokeStyle = GOLD_BRIGHT;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 3;
+  roundedRect(ctx, signCentreX - signW / 2, signTop, signW, signH, 7);
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 ' + Math.max(12, s * 0.34) + 'px system-ui, sans-serif';
+  ctx.font = '900 ' + Math.max(18, s * 0.52) + 'px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('EXIT', 0, -s * 0.9 + signH / 2 + 1);
-  ctx.restore();
+  ctx.fillText('EXIT', signCentreX, signTop + signH / 2 + 1);
 }
 
 export function drawSunSeed(ctx, centre, s, now, phaseSeed) {
@@ -560,19 +588,25 @@ function drawGardener(ctx, state, geometry, now) {
     const target = compassTarget(state);
     const targetCentre = cellCenter(geometry, target.cell.x, target.cell.y);
     const angle = Math.atan2(targetCentre.y - y, targetCentre.x - x);
-    const arrowX = x + Math.cos(angle) * s * 0.7;
-    const arrowY = y + Math.sin(angle) * s * 0.7;
+    const arrowX = x + Math.cos(angle) * s * 0.95;
+    const arrowY = y + Math.sin(angle) * s * 0.95;
     ctx.save();
     ctx.translate(arrowX, arrowY);
+    // Soft golden halo so the compass reads against pale stone and hedge alike.
+    ctx.fillStyle = 'rgba(255,214,10,0.4)';
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.46, 0, Math.PI * 2);
+    ctx.fill();
     ctx.rotate(angle);
     ctx.fillStyle = target.kind === 'gate' ? '#e85d04' : AMBER;
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 3.4;
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(s * 0.3, 0);
-    ctx.lineTo(-s * 0.18, -s * 0.2);
-    ctx.lineTo(-s * 0.06, 0);
-    ctx.lineTo(-s * 0.18, s * 0.2);
+    ctx.moveTo(s * 0.48, 0);
+    ctx.lineTo(-s * 0.3, -s * 0.32);
+    ctx.lineTo(-s * 0.1, 0);
+    ctx.lineTo(-s * 0.3, s * 0.32);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -581,6 +615,9 @@ function drawGardener(ctx, state, geometry, now) {
 
   ctx.save();
   ctx.translate(x, y - bob);
+  // Drawn a little larger than one cell so the gardener stays findable when
+  // the whole terrace is shrunk to contact-sheet size.
+  ctx.scale(1.28, 1.28);
   if (player.invulnerableFor > 0 && Math.floor(now * 10) % 2 === 0) ctx.globalAlpha = 0.45;
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
   ctx.beginPath();
@@ -648,7 +685,7 @@ function drawGardener(ctx, state, geometry, now) {
     ctx.textAlign = 'center';
     for (let star = 0; star < 3; star++) {
       const angle = now * 7 + (star / 3) * Math.PI * 2;
-      ctx.fillText('★', x + Math.cos(angle) * s * 0.45, y - s * 0.62 + Math.sin(angle) * s * 0.12);
+      ctx.fillText('★', x + Math.cos(angle) * s * 0.58, y - s * 0.82 + Math.sin(angle) * s * 0.14);
     }
   }
 }

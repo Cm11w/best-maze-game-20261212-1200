@@ -9,6 +9,12 @@ shifting under you: vine doors blink and flip, bees patrol the corridors, and
 the golden EXIT gate stays locked until every Sun Seed hidden in the dead
 ends is gathered. The clock is always running.
 
+Final-heat visual revision for the make.fun bounty: the golden EXIT gate is
+drawn larger with a pulsing gold ring, sun rays and a big EXIT sign clamped
+wholly inside the frame, and the gardener, compass-flower arrow and Garden
+Map markers are enlarged so the whole run reads at contact-sheet size. The
+concept and mechanics are unchanged.
+
 ## How to play
 
 - Collect **every Sun Seed** (amber suns tucked into dead ends) to unlock the

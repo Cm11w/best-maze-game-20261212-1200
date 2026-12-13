@@ -247,9 +247,12 @@ function drawMinimap(ctx, state, x, y, maxWidth, now) {
   const exitX = mapX + (state.maze.exit.x + 0.5) * cell;
   const exitY = y + (state.maze.exit.y + 0.5) * cell;
   ctx.fillStyle = state.gateOpen && Math.floor(now * 3) % 2 === 0 ? '#e85d04' : GOLD;
-  ctx.fillRect(exitX - cell * 0.42, exitY - cell * 0.42, cell * 0.84, cell * 0.84);
+  ctx.fillRect(exitX - cell * 0.58, exitY - cell * 0.58, cell * 1.16, cell * 1.16);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(exitX - cell * 0.58, exitY - cell * 0.58, cell * 1.16, cell * 1.16);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 ' + Math.max(9, cell * 0.62) + 'px system-ui, sans-serif';
+  ctx.font = '900 ' + Math.max(11, cell * 0.85) + 'px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('E', exitX, exitY + 1);
@@ -269,7 +272,7 @@ function drawMinimap(ctx, state, x, y, maxWidth, now) {
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.arc(playerX, playerY, Math.max(4.5, cell * 0.4), 0, Math.PI * 2);
+  ctx.arc(playerX, playerY, Math.max(5.5, cell * 0.52), 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   return y + mapH + 5;
